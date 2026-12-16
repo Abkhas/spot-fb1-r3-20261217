@@ -1,0 +1,11 @@
+{
+  "name": "cartographers-second-atlas",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "validate": "node tools/validate-atlas.mjs",
+    "serve": "node serve.ts",
+    "shots": "node tools/shoot.mjs",
+    "package": "node tools/package.mjs"
+  }
+}

@@ -1,0 +1,8 @@
+best-spot-the-difference-game-*-kit/
+kit.tar.gz
+out/
+node_modules/
+half_*.png
+out_crop*.png
+tmp_*
+*.log
