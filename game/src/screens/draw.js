@@ -1,14 +1,13 @@
-// Top-level screen dispatch: hunt, codex, atlas or result.
-import { VIEW } from '../config/layout.js';
+// Screen dispatcher: picks the painter for the current app screen and passes the
+// animation clock.
 import { drawHunt } from './hunt.js';
-import { drawCodex } from './codex.js';
-import { drawAtlas } from './atlas.js';
-import { drawResult } from './result.js';
+import { drawCodex } from './codex/index.js';
+import { drawAtlas } from './atlas/index.js';
+import { drawResult } from './result/index.js';
 
-export function draw(ctx, app) {
-  ctx.clearRect(0, 0, VIEW.width, VIEW.height);
+export function drawScreen(ctx, app, t) {
   if (app.screen === 'codex') drawCodex(ctx, app);
   else if (app.screen === 'atlas') drawAtlas(ctx, app);
   else if (app.screen === 'result') drawResult(ctx, app);
-  else drawHunt(ctx, app);
+  else drawHunt(ctx, app, t);
 }

@@ -1,5 +1,5 @@
 // Small memo cache so revisiting a plate rebuilds nothing.
-import { plateAt } from './atlas.js';
+import { plateAt } from './plateAt.js';
 
 const cache = new Map();
 
@@ -11,4 +11,8 @@ export function getPlate(index) {
     cache.set(index, plate);
   }
   return plate;
+}
+
+export function clearPlateCache() {
+  cache.clear();
 }

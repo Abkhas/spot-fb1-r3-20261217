@@ -1,47 +1,58 @@
 // Glue between session rules and the running app: panel taps, tool actions, and turning
-// rule events into toasts, sounds and the end-of-hunt handoff to the result screen.
-import { PANEL, RIVAL_PILL } from '../config/layout.js';
+// rule events into toasts, sounds, progress saves and the end-of-hunt handoff.
+import { PANEL, RIVAL_PILL } from '../config/panels.js';
 import { C } from '../config/palette.js';
 import { sfx } from '../audio/sfx.js';
-import { hitTest, panelAt } from './targeting.js';
-import { findSlip, wrongTap, bank, carry, useUv, slipText } from './session.js';
+import { panelAt, probe } from './targeting.js';
+import { findSlip, wrongTap, bank, carry, useHint, ebb, flood } from './session/index.js';
+import { slipText } from './slipText.js';
+import { recordPlate } from '../state/progress.js';
 
 export function inRivalPill(x, y) {
   return x >= RIVAL_PILL.x && x <= RIVAL_PILL.x + RIVAL_PILL.w
     && y >= RIVAL_PILL.y && y <= RIVAL_PILL.y + RIVAL_PILL.h;
 }
 
+function toast(app, text, color, dur = 1.8) {
+  app.toast = { text, color, until: app.now + dur };
+}
+
 export function handleEvent(app, ev) {
   if (!ev) return;
   const s = app.session;
-  const until = app.now + 1.8;
   if (ev.type === 'find') {
-    app.toast = { text: `Found ${slipText(s.diffs[ev.idx])} · +${ev.reward}`, color: C.green, until };
-    sfx('find');
+    const d = s.diffs[ev.idx];
+    toast(app, `Found ${slipText(d)} · +${ev.reward}`, C.green);
+    app.lastFind = { idx: ev.idx, at: app.now };
+    sfx('find', { streak: s.streak });
   } else if (ev.type === 'rival') {
-    const last = s.remaining === 0;
-    app.toast = { text: last ? 'Rival took the last slip' : `Rival took ${slipText(s.diffs[ev.idx])}`, color: C.coral, until };
+    const d = s.diffs[ev.idx];
+    toast(app, `The Tide Clerk erased ${slipText(d)}`, C.coral);
     sfx('rival');
   } else if (ev.type === 'wrong') {
-    app.toast = { text: 'Wrong tap -5s · streak reset · carry lost', color: C.red, until };
+    toast(app, 'Wrong tap -5s · streak reset · carry lost', C.red);
     sfx('wrong');
   } else if (ev.type === 'bank') {
-    app.toast = { text: `Banked +${ev.amount}`, color: C.gold, until };
+    toast(app, `Banked +${ev.amount} · one hint restocked`, C.gold, 2.2);
+    app.bankPulse = app.now;
     sfx('bank');
   } else if (ev.type === 'carry') {
-    app.toast = { text: 'Carry armed · next find pays x2', color: C.goldHi, until };
+    toast(app, `Carry doubled to ${ev.amount} · caught drops ${ev.amount}`, C.goldHi, 2.2);
     sfx('carry');
-  } else if (ev.type === 'uv') {
-    app.toast = { text: 'UV lamp -10s · reveals 8s', color: C.teal, until };
-    sfx('uv');
+  } else if (ev.type === 'hint') {
+    toast(app, 'Lantern hint -10s · rings one exposed slip', C.teal);
+    sfx('hint');
   } else if (ev.type === 'clear') {
-    app.toast = { text: 'Plate cleared · carry auto-banked', color: C.goldHi, until: app.now + 3 };
+    toast(app, 'Plate cleared · carry auto-banked', C.goldHi, 3);
     sfx('clear');
   } else if (ev.type === 'timeout') {
-    app.toast = { text: 'Tide ran out · carry lost', color: C.red, until: app.now + 3 };
+    toast(app, 'The Survey Light went out · carry lost', C.red, 3);
     sfx('timeout');
   }
-  if (s.ended && app.screen === 'hunt') app.endAt = app.now + 0.9;
+  if (s.ended && app.screen === 'hunt') {
+    app.endAt = app.now + 1.0;
+    recordPlate(app);
+  }
 }
 
 export function tapPanel(app, x, y) {
@@ -50,8 +61,14 @@ export function tapPanel(app, x, y) {
   const side = panelAt(x, y);
   if (!side || inRivalPill(x, y)) return;
   const px = side === 'left' ? PANEL.leftX : PANEL.rightX;
-  const idx = hitTest(app.plate, s, x, y, px);
-  handleEvent(app, idx >= 0 ? findSlip(s, idx) : wrongTap(s));
+  const res = probe(s, x, y, px);
+  if (res.idx >= 0 && res.drowned) {
+    toast(app, 'Under water — ebb the tide (Q)', C.teal);
+    sfx('click');
+    return;
+  }
+  if (res.idx >= 0) handleEvent(app, findSlip(s, res.idx));
+  else handleEvent(app, wrongTap(s, x, y));
 }
 
 export function doBank(app) {
@@ -64,9 +81,21 @@ export function doCarry(app) {
   handleEvent(app, carry(app.session));
 }
 
-export function doUv(app) {
+export function doHint(app) {
   if (app.screen !== 'hunt' || !app.session) return;
-  handleEvent(app, useUv(app.session));
+  const ev = useHint(app.session);
+  if (!ev && app.session.hints <= 0) toast(app, 'No hints left · BANK restocks one', C.muted);
+  else handleEvent(app, ev);
+}
+
+export function doEbb(app) {
+  if (app.screen !== 'hunt' || !app.session) return;
+  handleEvent(app, ebb(app.session));
+}
+
+export function doFlood(app) {
+  if (app.screen !== 'hunt' || !app.session) return;
+  handleEvent(app, flood(app.session));
 }
 
 export function toggleLoupe(app) {

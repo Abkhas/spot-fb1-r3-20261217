@@ -1,5 +1,5 @@
 import { CATALOG } from '../catalog.js';
-import { pair } from '../shared/pair.js';
+import { defineKind } from '../shared/defineKind.js';
 import k0 from '../draw/sea-gulls.js';
 import k1 from '../draw/sea-fish.js';
 import k2 from '../draw/sea-crabs.js';
@@ -29,4 +29,4 @@ const IDS = [
 ];
 const MODS = [k0, k1, k2, k3, k4, k5, k6, k7, k8, k9, k10, k11, k12, k13, k14, k15, k16, k17, k18, k19];
 
-export default Object.fromEntries(IDS.map((id, i) => [id, pair(CATALOG[id], ...MODS[i])]));
+export default Object.fromEntries(IDS.map((id, i) => [id, defineKind(CATALOG[id], ...MODS[i])]));

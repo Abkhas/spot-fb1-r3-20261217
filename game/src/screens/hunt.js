@@ -1,27 +1,49 @@
-// Live hunt screen: two cached twin-chart panels, markers, rival pill, header, footer,
-// loupe and toast.
-import { VIEW, PANEL } from '../config/layout.js';
-import { getPanelCanvas } from '../scene/cache.js';
-import { drawHeader } from '../ui/header.js';
-import { drawFooter } from '../ui/footer.js';
-import { drawRival } from '../ui/rival-pill.js';
-import { drawMarkers } from '../ui/markers.js';
-import { drawLoupe } from '../ui/loupe.js';
-import { drawToast } from '../ui/overlay.js';
+// The hunt screen: two cached chart panels, the tide overlay with drowned patches on
+// the right copy, markers, rival banner, header, footer, toast and the loupe.
+import { VIEW } from '../config/view.js';
+import { PANEL } from '../config/panels.js';
+import { C } from '../config/palette.js';
+import { getPanelCanvas } from '../scene/panelCache.js';
+import { patchDrowned } from '../scene/drownedPatch.js';
+import { drawWater } from '../scene/tideWater.js';
+import { drawTideLine } from '../scene/tideLine.js';
+import { drawTideGauge } from '../scene/tideGauge.js';
+import { isDrowned } from '../hunt/tide.js';
+import { drawHeader } from '../ui/header/index.js';
+import { drawFooter } from '../ui/footer/index.js';
+import { drawMarkers } from '../ui/markers/index.js';
+import { drawRivalBanner } from '../ui/rival/index.js';
+import { drawToast } from '../ui/toast.js';
+import { drawLoupe } from '../ui/loupe/index.js';
 
-export function drawHunt(ctx, app) {
-  ctx.fillStyle = '#081a22';
+function drawLeftPanel(ctx, app) {
+  const canvas = getPanelCanvas(app.plate, 'left');
+  ctx.drawImage(canvas, PANEL.leftX, PANEL.y, PANEL.w, PANEL.h);
+}
+
+function drawRightPanel(ctx, app, t) {
+  const s = app.session;
+  const canvas = getPanelCanvas(app.plate, 'right');
+  ctx.save();
+  ctx.translate(PANEL.rightX, PANEL.y);
+  ctx.drawImage(canvas, 0, 0, PANEL.w, PANEL.h);
+  const drowned = s.diffs.filter((d) => d.state === 'open' && isDrowned(d, s.tide));
+  patchDrowned(ctx, drowned);
+  drawWater(ctx, s.tide, t);
+  drawTideLine(ctx, s.tide);
+  drawTideGauge(ctx, s.tide);
+  ctx.restore();
+}
+
+export function drawHunt(ctx, app, t) {
+  ctx.fillStyle = C.black;
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
-  const t = app.shot ? 0.6 : app.now;
-  for (const [side, px] of [['left', PANEL.leftX], ['right', PANEL.rightX]]) {
-    ctx.fillStyle = '#061218';
-    ctx.fillRect(px - 2, PANEL.y - 2, PANEL.w + 4, PANEL.h + 4);
-    ctx.drawImage(getPanelCanvas(app.plate, side), px, PANEL.y, PANEL.w, PANEL.h);
-    drawMarkers(ctx, app, px, PANEL.y, t);
-  }
-  drawRival(ctx, app);
+  drawLeftPanel(ctx, app);
+  drawRightPanel(ctx, app, t);
+  drawMarkers(ctx, app, t);
+  drawRivalBanner(ctx, app, t);
   drawHeader(ctx, app);
   drawFooter(ctx, app);
-  drawLoupe(ctx, app);
   drawToast(ctx, app);
+  drawLoupe(ctx, app, t);
 }

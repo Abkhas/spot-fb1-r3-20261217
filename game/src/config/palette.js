@@ -1,4 +1,5 @@
-// Bright chart palette: teal sea, ochre and green land, gold frames, coral accents.
+// Bright chart palette: teal sea, ochre and green land, gold frames, coral accents, and
+// the three tide colours used by the water overlay, tide line and gauge.
 export const C = {
   ink: '#0a1a22',
   ink2: '#102a35',
@@ -25,6 +26,9 @@ export const C = {
   muted: '#8fb3bd',
   white: '#ffffff',
   black: '#061218',
+  tide: '#1ec8e0',
+  tideDeep: '#0a5f8a',
+  tideFoam: '#d8fbff',
 };
 
 export const CAT_COLORS = {

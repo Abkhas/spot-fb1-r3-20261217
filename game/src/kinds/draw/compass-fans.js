@@ -1,2 +1,2 @@
 import { shell } from '../shapes/primitives.js';
-export default [shell, ['#ff6b4a', '#ffe9a8'], 'row'];
+export default [shell, ['#39d0d8', '#ffe9a8'], 'row'];
